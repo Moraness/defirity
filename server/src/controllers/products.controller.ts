@@ -1,27 +1,17 @@
 import type { Request, Response } from "express";
-
-const products = [
-  {
-    id: 1,
-    name: "Office Chair",
-    quantity: 15,
-    price: 120,
-  },
-  {
-    id: 2,
-    name: "Desk Lamp",
-    quantity: 8,
-    price: 45,
-  },
-];
+import {
+  getAllProducts,
+  getProductById as findProductById,
+  createProduct as addProduct,
+} from "../services/products.service.js";
 
 export const getProducts = (_req: Request, res: Response) => {
-  return res.json(products);
+  return res.json(getAllProducts());
 };
 
 export const getProductById = (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const product = products.find((product) => product.id === id);
+  const product = findProductById(id);
 
   if (product) {
     return res.json(product);
@@ -34,41 +24,19 @@ export const getProductById = (req: Request, res: Response) => {
 
 export const createProduct = (req: Request, res: Response) => {
   const { name, quantity, price } = req.body;
-  let errorName = "";
-  let errorQuantity = "";
-  let errorPrice = "";
 
-  if (!(typeof name === "string" && name.trim().length > 0)) {
-    errorName = "Ошибка в названии товара";
-  }
+  const result = addProduct({
+    name,
+    quantity,
+    price,
+  });
 
-  if (!(Number.isInteger(quantity) && quantity >= 0)) {
-    errorQuantity = "Ошибка в количестве товаров";
-  }
-
-  if (!(Number.isFinite(price) && price > 0)) {
-    errorPrice = "Ошибка в цене товара";
-  }
-
-  if (!errorName && !errorQuantity && !errorPrice) {
-    const newProduct = {
-      id: products.length + 1,
-      name,
-      quantity,
-      price,
-    };
-
-    products.push(newProduct);
-
-    return res.status(201).json(newProduct);
-  } else {
+  if (result.errors) {
     return res.status(400).json({
       message: "Некорректность данных",
-      errors: {
-        name: errorName,
-        quantity: errorQuantity,
-        price: errorPrice,
-      },
+      errors: result.errors,
     });
   }
+
+  return res.status(201).json(result.newProduct);
 };
