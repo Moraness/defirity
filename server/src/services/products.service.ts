@@ -1,4 +1,10 @@
-const products = [
+import type {
+  CreateProduct,
+  CreateProductInput,
+  Product,
+} from "../types/product.types.js";
+
+const products: Product[] = [
   {
     id: 1,
     name: "Office Chair",
@@ -13,20 +19,19 @@ const products = [
   },
 ];
 
-export const getAllProducts = () => {
+export const getAllProducts = (): Product[] => {
   return products;
 };
 
-export const getProductById = (id: number) => {
+export const getProductById = (id: number): Product | undefined => {
   return products.find((product) => product.id === id);
 };
 
-export const createProduct = (data: {
-  name: string;
-  quantity: number;
-  price: number;
-}) => {
-  const { name, quantity, price } = data;
+export const createProduct = ({
+  name,
+  quantity,
+  price,
+}: CreateProductInput): CreateProduct  => {
   let errorName = "";
   let errorQuantity = "";
   let errorPrice = "";
@@ -54,12 +59,14 @@ export const createProduct = (data: {
     products.push(newProduct);
 
     return {
+      success: true,
       newProduct,
       errors: null,
     };
   }
 
   return {
+    success: false,
     newProduct: null,
     errors: {
       name: errorName,

@@ -31,7 +31,7 @@ export const createProduct = (req: Request, res: Response) => {
     price,
   });
 
-  if (result.errors) {
+  if (!result.success) {
     return res.status(400).json({
       message: "Некорректность данных",
       errors: result.errors,
