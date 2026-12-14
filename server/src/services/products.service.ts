@@ -62,3 +62,15 @@ export const updateProduct = (id: string, data: UpdateProduct) => {
     updateProduct,
   };
 };
+
+export const deleteProduct = (id: string) => {
+  const productIndex = products.findIndex((product) => product.id === id);
+
+  if (productIndex === -1) {
+    return false;
+  }
+
+  products.splice(productIndex, 1);
+
+  return true;
+};
