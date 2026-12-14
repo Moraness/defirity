@@ -1,18 +1,19 @@
 import type {
-  CreateProduct,
   CreateProductInput,
   Product,
+  UpdateProduct,
 } from "../types/product.types.js";
+import { randomUUID } from "node:crypto";
 
 const products: Product[] = [
   {
-    id: 1,
+    id: randomUUID(),
     name: "Office Chair",
     quantity: 15,
     price: 120,
   },
   {
-    id: 2,
+    id: randomUUID(),
     name: "Desk Lamp",
     quantity: 8,
     price: 45,
@@ -23,7 +24,7 @@ export const getAllProducts = (): Product[] => {
   return products;
 };
 
-export const getProductById = (id: number): Product | undefined => {
+export const getProductById = (id: string): Product | undefined => {
   return products.find((product) => product.id === id);
 };
 
@@ -31,47 +32,33 @@ export const createProduct = ({
   name,
   quantity,
   price,
-}: CreateProductInput): CreateProduct  => {
-  let errorName = "";
-  let errorQuantity = "";
-  let errorPrice = "";
+}: CreateProductInput): Product => {
+  const newProduct = {
+    id: randomUUID(),
+    name,
+    quantity,
+    price,
+  };
 
-  if (!(typeof name === "string" && name.trim().length > 0)) {
-    errorName = "Ошибка в названии товара";
-  }
+  products.push(newProduct);
 
-  if (!(Number.isInteger(quantity) && quantity >= 0)) {
-    errorQuantity = "Ошибка в количестве товаров";
-  }
+  return newProduct;
+};
 
-  if (!(Number.isFinite(price) && price > 0)) {
-    errorPrice = "Ошибка в цене товара";
-  }
+export const updateProduct = (id: string, data: UpdateProduct) => {
+  const product = products.find((product) => product.id === id);
 
-  if (!errorName && !errorQuantity && !errorPrice) {
-    const newProduct = {
-      id: products.length + 1,
-      name,
-      quantity,
-      price,
-    };
-
-    products.push(newProduct);
-
+  if (!product) {
     return {
-      success: true,
-      newProduct,
-      errors: null,
+      success: false,
+      updateProduct: null,
     };
   }
+
+  const updateProduct = Object.assign(product, data);
 
   return {
-    success: false,
-    newProduct: null,
-    errors: {
-      name: errorName,
-      quantity: errorQuantity,
-      price: errorPrice,
-    },
+    success: true,
+    updateProduct,
   };
 };

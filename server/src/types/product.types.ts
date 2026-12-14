@@ -1,28 +1,26 @@
-export type Product = {
-  id: number;
-  name: string;
-  quantity: number;
-  price: number;
-};
+import { z } from "zod";
 
-export type CreateProductInput = Omit<Product, "id">;
+export const ProductSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().trim().min(1),
+  quantity: z.number().int().min(0),
+  price: z.number().positive(),
+});
 
-type CreateProductErrors = {
-  name: string;
-  quantity: string;
-  price: string;
-};
+export const CreateProductSchema = ProductSchema.omit({
+  id: true,
+});
 
-type CreateProductSuccess = {
-  success: true;
-  newProduct: Product;
-  errors: null;
-};
+export type Product = z.infer<typeof ProductSchema>;
 
-type CreateProductFailure = {
-  success: false;
-  newProduct: null;
-  errors: CreateProductErrors;
-};
+export type CreateProductInput = z.infer<typeof CreateProductSchema>;
 
-export type CreateProduct = CreateProductSuccess | CreateProductFailure;
+export const UpdateProductSchema = CreateProductSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  {
+    message: "At least one field must be provided",
+  },
+);
+
+export type UpdateProduct = z.infer<typeof UpdateProductSchema>;
+
