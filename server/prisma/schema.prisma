@@ -5,7 +5,7 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -14,11 +14,13 @@ datasource db {
 
 model User {
   id           String   @id @default(uuid())
+  name         String
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
 
-  memberships OrganizationMember[]
+  memberships     OrganizationMember[]
+  sentInvitations OrganizationInvitation[] @relation("InvitationCreator")
 }
 
 model Organization {
@@ -32,6 +34,7 @@ model Organization {
   suppliers      Supplier[]
   purchaseOrders PurchaseOrder[]
   stockMovements StockMovement[]
+  invitations    OrganizationInvitation[]
 }
 
 enum Role {
@@ -50,6 +53,24 @@ model OrganizationMember {
   role Role @default(MEMBER)
 
   @@id([organizationId, userId])
+}
+
+model OrganizationInvitation {
+  id         String    @id @default(uuid())
+  email      String
+  tokenHash  String    @unique
+  role       Role      @default(MEMBER)
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  invitedById String
+  invitedBy   User   @relation("InvitationCreator", fields: [invitedById], references: [id])
+
+  @@index([organizationId, email])
 }
 
 model Category {
