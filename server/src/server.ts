@@ -1,5 +1,6 @@
 import express from "express";
 import productsRouter from "./routes/products.routes.js";
+import authRouter from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -11,6 +12,8 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+
+app.use("/api/auth", authRouter);
 
 app.use("/api/products", productsRouter);
 
