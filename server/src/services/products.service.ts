@@ -1,76 +1,91 @@
+import { prisma } from "../lib/prisma.js";
 import type {
   CreateProductInput,
-  Product,
-  UpdateProduct,
+  UpdateProductInput,
 } from "../types/product.types.js";
-import { randomUUID } from "node:crypto";
 
-const products: Product[] = [
-  {
-    id: randomUUID(),
-    name: "Office Chair",
-    quantity: 15,
-    price: 120,
-  },
-  {
-    id: randomUUID(),
-    name: "Desk Lamp",
-    quantity: 8,
-    price: 45,
-  },
-];
-
-export const getAllProducts = (): Product[] => {
-  return products;
+export const getAllProducts = (organizationId: string) => {
+  return prisma.product.findMany({
+    where: { organizationId },
+    orderBy: { createdAt: "desc" },
+  });
 };
 
-export const getProductById = (id: string): Product | undefined => {
-  return products.find((product) => product.id === id);
+export const getProductById = (id: string, organizationId: string) => {
+  return prisma.product.findFirst({
+    where: {
+      id,
+      organizationId,
+    },
+  });
 };
 
-export const createProduct = ({
-  name,
-  quantity,
-  price,
-}: CreateProductInput): Product => {
-  const newProduct = {
-    id: randomUUID(),
-    name,
-    quantity,
-    price,
+export const createProduct = (
+  data: CreateProductInput,
+  organizationId: string,
+) => {
+  return prisma.product.create({
+    data: {
+      name: data.name,
+      sku: data.sku,
+      quantity: data.quantity ?? 0,
+      minQuantity: data.minQuantity ?? 0,
+      purchasePrice: data.purchasePrice,
+      categoryId: data.categoryId ?? null,
+      organizationId,
+    },
+  });
+};
+
+export const updateProduct = async (
+  id: string,
+  organizationId: string,
+  data: UpdateProductInput,
+) => {
+  const updateData = {
+    ...(data.name !== undefined && { name: data.name }),
+    ...(data.sku !== undefined && { sku: data.sku }),
+    ...(data.quantity !== undefined && {
+      quantity: data.quantity,
+    }),
+    ...(data.minQuantity !== undefined && {
+      minQuantity: data.minQuantity,
+    }),
+    ...(data.purchasePrice !== undefined && {
+      purchasePrice: data.purchasePrice,
+    }),
+    ...(data.categoryId !== undefined && {
+      categoryId: data.categoryId,
+    }),
   };
 
-  products.push(newProduct);
+  const result = await prisma.product.updateMany({
+    where: {
+      id,
+      organizationId,
+    },
+    data: updateData,
+  });
 
-  return newProduct;
-};
-
-export const updateProduct = (id: string, data: UpdateProduct) => {
-  const product = products.find((product) => product.id === id);
-
-  if (!product) {
-    return {
-      success: false,
-      updateProduct: null,
-    };
+  if (result.count === 0) {
+    return null;
   }
 
-  const updateProduct = Object.assign(product, data);
-
-  return {
-    success: true,
-    updateProduct,
-  };
+  return prisma.product.findFirst({
+    where: {
+      id,
+      organizationId,
+    },
+  });
 };
 
-export const deleteProduct = (id: string) => {
-  const productIndex = products.findIndex((product) => product.id === id);
+export const deleteProduct = async (id: string, organizationId: string) => {
+  const result = await prisma.product.deleteMany({
+    where: {
+      id,
+      organizationId,
+    },
+  });
 
-  if (productIndex === -1) {
-    return false;
-  }
-
-  products.splice(productIndex, 1);
-
-  return true;
+  return result.count > 0;
 };

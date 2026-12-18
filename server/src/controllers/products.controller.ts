@@ -10,27 +10,33 @@ import {
   CreateProductSchema,
   UpdateProductSchema,
   type CreateProductInput,
-  type UpdateProduct,
+  type UpdateProductInput,
 } from "../types/product.types.js";
 
-export const getProducts = (_req: Request, res: Response) => {
-  return res.json(getAllProducts());
+export const getProducts = async (req: Request, res: Response) => {
+  const organizationId = req.organization!.id;
+
+  const products = await getAllProducts(organizationId);
+
+  return res.json(products);
 };
 
-export const getProductById = (req: Request, res: Response) => {
+export const getProductById = async (req: Request, res: Response) => {
   const id = String(req.params.id);
-  const product = findProductById(id);
+  const organizationId = req.organization!.id;
 
-  if (product) {
-    return res.json(product);
+  const product = await findProductById(id, organizationId);
+
+  if (!product) {
+    return res.status(404).json({
+      message: "Product not found",
+    });
   }
 
-  return res.status(404).json({
-    message: "Product not found",
-  });
+  return res.json(product);
 };
 
-export const createProduct = (
+export const createProduct = async (
   req: Request<{}, {}, CreateProductInput>,
   res: Response,
 ) => {
@@ -43,13 +49,15 @@ export const createProduct = (
     });
   }
 
-  const newProduct = addProduct(validationResult.data);
+  const organizationId = req.organization!.id;
+
+  const newProduct = await addProduct(validationResult.data, organizationId);
 
   return res.status(201).json(newProduct);
 };
 
-export const updateProduct = (
-  req: Request<{ id: string }, {}, UpdateProduct>,
+export const updateProduct = async (
+  req: Request<{ id: string }, {}, UpdateProductInput>,
   res: Response,
 ) => {
   const id = String(req.params.id);
@@ -62,21 +70,28 @@ export const updateProduct = (
     });
   }
 
-  const result = editProduct(id, validationResult.data);
+  const organizationId = req.organization!.id;
 
-  if (!result.success) {
+  const updateProduct = await editProduct(
+    id,
+    organizationId,
+    validationResult.data,
+  );
+
+  if (!updateProduct) {
     return res.status(404).json({
       message: "Product not found",
     });
   }
 
-  return res.status(200).json(result.updateProduct);
+  return res.status(200).json(updateProduct);
 };
 
-export const deleteProduct = (req: Request, res: Response) => {
+export const deleteProduct = async (req: Request, res: Response) => {
   const id = String(req.params.id);
+  const organizationId = req.organization!.id;
 
-  const deleteSuccess = removeProduct(id);
+  const deleteSuccess = await removeProduct(id, organizationId);
 
   if (!deleteSuccess) {
     return res.status(404).json({
