@@ -148,3 +148,140 @@ export const updatePurchaseOrderStatus = async (
     },
   });
 };
+
+export const receivePurchaseOrder = async (
+  purchaseOrderId: string,
+  organizationId: string,
+  data: ReceivePurchaseOrderInput,
+) => {
+  const purchaseOrder = await prisma.purchaseOrder.findFirst({
+    where: {
+      id: purchaseOrderId,
+      organizationId,
+    },
+    include: {
+      purchaseOrderItems: true,
+    },
+  });
+
+  if (!purchaseOrder) {
+    return null;
+  }
+
+  if (
+    purchaseOrder.status !== "ORDERED" &&
+    purchaseOrder.status !== "PARTIALLY_RECEIVED"
+  ) {
+    return false;
+  }
+
+  const orderProductIds = new Set(
+    purchaseOrder.purchaseOrderItems.map((item) => item.productId),
+  );
+
+  const allProductsExist = data.items.every((item) =>
+    orderProductIds.has(item.productId),
+  );
+
+  if (!allProductsExist) {
+    return false;
+  }
+
+  const hasExcessQuantity = data.items.some((receivedItem) => {
+    const product = purchaseOrder.purchaseOrderItems.find(
+      (item) => item.productId === receivedItem.productId,
+    );
+
+    if (!product) {
+      return false;
+    }
+
+    const balance = product.quantity - product.receivedQuantity;
+
+    return receivedItem.quantity > balance;
+  });
+
+  if (hasExcessQuantity) {
+    return false;
+  }
+
+  const allItemsReceived = purchaseOrder.purchaseOrderItems.every(
+    (orderItem) => {
+      const receivedItem = data.items.find(
+        (item) => item.productId === orderItem.productId,
+      );
+
+      const newReceivedQuantity =
+        orderItem.receivedQuantity + (receivedItem?.quantity ?? 0);
+
+      return newReceivedQuantity === orderItem.quantity;
+    },
+  );
+
+  const newStatus = allItemsReceived ? "RECEIVED" : "PARTIALLY_RECEIVED";
+
+  return prisma.$transaction(async (tx) => {
+    for (const receivedItem of data.items) {
+      const orderItem = purchaseOrder.purchaseOrderItems.find(
+        (item) => item.productId === receivedItem.productId,
+      );
+
+      if (!orderItem) {
+        throw new Error("Purchase order item not found");
+      }
+
+      await tx.product.update({
+        where: {
+          id: receivedItem.productId,
+        },
+        data: {
+          quantity: {
+            increment: receivedItem.quantity,
+          },
+          purchasePrice: orderItem.unitPrice,
+        },
+      });
+
+      await tx.purchaseOrderItem.update({
+        where: {
+          purchaseOrderId_productId: {
+            purchaseOrderId,
+            productId: receivedItem.productId,
+          },
+        },
+        data: {
+          receivedQuantity: {
+            increment: receivedItem.quantity,
+          },
+        },
+      });
+
+      await tx.stockMovement.create({
+        data: {
+          type: "IN",
+          quantity: receivedItem.quantity,
+          productId: receivedItem.productId,
+          organizationId,
+          purchaseOrderId,
+        },
+      });
+    }
+
+    return tx.purchaseOrder.update({
+      where: {
+        id: purchaseOrderId,
+      },
+      data: {
+        status: newStatus,
+        receivedAt: allItemsReceived ? new Date() : null,
+      },
+      include: {
+        purchaseOrderItems: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
+  });
+};

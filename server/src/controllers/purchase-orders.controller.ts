@@ -2,12 +2,14 @@ import type { Request, Response } from "express";
 import {
   CreatePurchaseOrderSchema,
   UpdatePurchaseOrderStatusSchema,
+  ReceivePurchaseOrderSchema,
 } from "../types/purchase-order.types.js";
 import {
   getAllPurchaseOrders,
   getPurchaseOrderById,
   createPurchaseOrder as addPurchaseOrder,
   updatePurchaseOrderStatus as changePurchaseOrderStatus,
+  receivePurchaseOrder as receivePurchaseOrderService,
 } from "../services/purchase-orders.service.js";
 
 export const getPurchaseOrders = async (req: Request, res: Response) => {
@@ -124,6 +126,48 @@ export const updatePurchaseOrderStatus = async (
     return res.status(200).json(updatedStatus);
   } catch (error) {
     console.error("Update purchase order status error:", error);
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const receivePurchaseOrder = async (req: Request, res: Response) => {
+  const validationResult = ReceivePurchaseOrderSchema.safeParse(req.body);
+
+  if (!validationResult.success) {
+    return res.status(400).json({
+      message: "Incorrect data",
+      errors: validationResult.error.issues,
+    });
+  }
+
+  try {
+    const purchaseOrderId = String(req.params.id);
+    const organizationId = req.organization!.id;
+
+    const result = await receivePurchaseOrderService(
+      purchaseOrderId,
+      organizationId,
+      validationResult.data,
+    );
+
+    if (result === null) {
+      return res.status(404).json({
+        message: "Purchase order not found",
+      });
+    }
+
+    if (result === false) {
+      return res.status(400).json({
+        message: "Cannot receive purchase order",
+      });
+    }
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Receive purchase order error:", error);
 
     return res.status(500).json({
       message: "Internal server error",

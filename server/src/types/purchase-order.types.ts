@@ -24,7 +24,15 @@ export const ReceivePurchaseOrderItemSchema = z.object({
 
 export const ReceivePurchaseOrderSchema = z.object({
   items: z.array(ReceivePurchaseOrderItemSchema).min(1),
-});
+}).refine(
+  (data) =>
+    new Set(data.items.map((item) => item.productId)).size ===
+    data.items.length,
+  {
+    message: "Duplicate products are not allowed",
+    path: ["items"],
+  },
+);
 
 export type ReceivePurchaseOrderInput = z.infer<
   typeof ReceivePurchaseOrderSchema
