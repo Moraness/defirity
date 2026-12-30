@@ -4,6 +4,7 @@ import authRouter from "./routes/auth.routes.js";
 import categoriesRouter from "./routes/categories.routes.js";
 import suppliersRouter from "./routes/suppliers.routes.js";
 import productSuppliersRouter from "./routes/product-suppliers.routes.js";
+import purchaseOrdersRouter from "./routes/purchase-orders.routes.js";
 
 const app = express();
 
@@ -25,6 +26,8 @@ app.use("/api/categories", categoriesRouter);
 app.use("/api/suppliers", suppliersRouter);
 
 app.use("/api/product-suppliers", productSuppliersRouter);
+
+app.use("/api/purchase-orders", purchaseOrdersRouter);
 
 app.get("/", (req, res) => {
   res.send("Welcome ro DEFIRITY API!");

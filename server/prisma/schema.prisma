@@ -142,6 +142,7 @@ model ProductSupplier {
 enum PurchaseOrderStatus {
   DRAFT
   ORDERED
+  PARTIALLY_RECEIVED
   RECEIVED
   CANCELLED
 }
@@ -168,8 +169,9 @@ model PurchaseOrder {
 }
 
 model PurchaseOrderItem {
-  quantity  Int
-  unitPrice Decimal @db.Decimal(10, 2)
+  quantity         Int
+  receivedQuantity Int     @default(0)
+  unitPrice        Decimal @db.Decimal(10, 2)
 
   purchaseOrderId String
   purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
@@ -204,4 +206,5 @@ model StockMovement {
   purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
 
   @@index([organizationId, productId, createdAt])
+  @@index([purchaseOrderId])
 }
